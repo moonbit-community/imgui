@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbit-community/imgui"
 
 import {
@@ -31,35 +31,39 @@ pub fn ui() -> Ui
 pub fn version_number() -> Int32
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror ImGuiError {
   NoCurrentContext
   InvalidColor(String)
-} derive(Eq, @debug.Debug)
+}
 pub fn ImGuiError::equal(Self, Self) -> Bool
 pub fn ImGuiError::not_equal(Self, Self) -> Bool
 pub fn ImGuiError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) struct AnyItemState {
   active : Bool
   hovered : Bool
   focused : Bool
-} derive(Eq, @debug.Debug)
+}
 pub fn AnyItemState::equal(Self, Self) -> Bool
 pub fn AnyItemState::not_equal(Self, Self) -> Bool
 pub fn AnyItemState::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ButtonFlag {
   MouseButtonLeft
   MouseButtonRight
   MouseButtonMiddle
   EnableNav
   AllowOverlap
-} derive(Eq, @debug.Debug)
+}
 pub fn ButtonFlag::equal(Self, Self) -> Bool
 pub fn ButtonFlag::not_equal(Self, Self) -> Bool
 pub fn ButtonFlag::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum Color {
   Rgb(Int32, Int32, Int32)
   Rgba(Int32, Int32, Int32, Float)
@@ -74,11 +78,12 @@ pub(all) enum Color {
   Cyan
   Magenta
   Gray
-} derive(Eq, @debug.Debug)
+}
 pub fn Color::equal(Self, Self) -> Bool
 pub fn Color::not_equal(Self, Self) -> Bool
 pub fn Color::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ColorEditFlag {
   NoAlpha
   NoPicker
@@ -106,21 +111,23 @@ pub(all) enum ColorEditFlag {
   InputRgb
   InputHsv
   AlphaPreview
-} derive(Eq, @debug.Debug)
+}
 pub fn ColorEditFlag::equal(Self, Self) -> Bool
 pub fn ColorEditFlag::not_equal(Self, Self) -> Bool
 pub fn ColorEditFlag::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ColumnState {
   index : Int32
   count : Int32
   width : Float
   offset : Float
-} derive(Eq, @debug.Debug)
+}
 pub fn ColumnState::equal(Self, Self) -> Bool
 pub fn ColumnState::not_equal(Self, Self) -> Bool
 pub fn ColumnState::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ComboFlag {
   PopupAlignLeft
   HeightSmall
@@ -130,7 +137,7 @@ pub(all) enum ComboFlag {
   NoArrowButton
   NoPreview
   WidthFitPreview
-} derive(Eq, @debug.Debug)
+}
 pub fn ComboFlag::equal(Self, Self) -> Bool
 pub fn ComboFlag::not_equal(Self, Self) -> Bool
 pub fn ComboFlag::to_repr(Self) -> @debug.Repr
@@ -138,7 +145,8 @@ pub fn ComboFlag::to_repr(Self) -> @debug.Repr
 type ComboUi
 pub fn ComboUi::selectable(Self, String, selected? : Bool, flags? : Array[SelectableFlag], style? : Array[StyleSheet], () -> Unit raise ImGuiError) -> Unit raise ImGuiError
 
-type Cond derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type Cond
 pub fn Cond::always() -> Self
 pub fn Cond::appearing() -> Self
 pub fn Cond::equal(Self, Self) -> Bool
@@ -153,7 +161,8 @@ pub fn Context::create() -> Self
 pub fn Context::destroy(Self) -> Unit
 pub fn Context::make_current(Self) -> Unit
 
-type Dir derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type Dir
 pub fn Dir::down() -> Self
 pub fn Dir::equal(Self, Self) -> Bool
 pub fn Dir::left() -> Self
@@ -163,52 +172,57 @@ pub fn Dir::right() -> Self
 pub fn Dir::to_repr(Self) -> @debug.Repr
 pub fn Dir::up() -> Self
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Float2 {
   x : Float
   y : Float
-} derive(Eq, @debug.Debug)
+}
 pub fn Float2::equal(Self, Self) -> Bool
 pub fn Float2::new(Float, Float) -> Self
 pub fn Float2::not_equal(Self, Self) -> Bool
 pub fn Float2::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Float3 {
   x : Float
   y : Float
   z : Float
-} derive(Eq, @debug.Debug)
+}
 pub fn Float3::equal(Self, Self) -> Bool
 pub fn Float3::new(Float, Float, Float) -> Self
 pub fn Float3::not_equal(Self, Self) -> Bool
 pub fn Float3::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Float4 {
   x : Float
   y : Float
   z : Float
   w : Float
-} derive(Eq, @debug.Debug)
+}
 pub fn Float4::equal(Self, Self) -> Bool
 pub fn Float4::new(Float, Float, Float, Float) -> Self
 pub fn Float4::not_equal(Self, Self) -> Bool
 pub fn Float4::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct FloatRange {
   min : Float
   max : Float
-} derive(Eq, @debug.Debug)
+}
 pub fn FloatRange::equal(Self, Self) -> Bool
 pub fn FloatRange::new(Float, Float) -> Self
 pub fn FloatRange::not_equal(Self, Self) -> Bool
 pub fn FloatRange::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum FocusedFlag {
   ChildWindows
   RootWindow
   AnyWindow
   NoPopupHierarchy
   RootAndChildWindows
-} derive(Eq, @debug.Debug)
+}
 pub fn FocusedFlag::equal(Self, Self) -> Bool
 pub fn FocusedFlag::not_equal(Self, Self) -> Bool
 pub fn FocusedFlag::to_repr(Self) -> @debug.Repr
@@ -216,6 +230,7 @@ pub fn FocusedFlag::to_repr(Self) -> @debug.Repr
 type Font
 pub fn Font::is_null(Self) -> Bool
 
+#derive(Eq, @debug.Debug)
 pub(all) enum HoveredFlag {
   ChildWindows
   RootWindow
@@ -236,11 +251,12 @@ pub(all) enum HoveredFlag {
   DelayShort
   DelayNormal
   NoSharedDelay
-} derive(Eq, @debug.Debug)
+}
 pub fn HoveredFlag::equal(Self, Self) -> Bool
 pub fn HoveredFlag::not_equal(Self, Self) -> Bool
 pub fn HoveredFlag::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum InputTextFlag {
   CharsDecimal
   CharsHexadecimal
@@ -267,45 +283,49 @@ pub(all) enum InputTextFlag {
   ParseEmptyRefVal
   ElideLeft
   WordWrap
-} derive(Eq, @debug.Debug)
+}
 pub fn InputTextFlag::equal(Self, Self) -> Bool
 pub fn InputTextFlag::not_equal(Self, Self) -> Bool
 pub fn InputTextFlag::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Int2 {
   x : Int32
   y : Int32
-} derive(Eq, @debug.Debug)
+}
 pub fn Int2::equal(Self, Self) -> Bool
 pub fn Int2::new(Int32, Int32) -> Self
 pub fn Int2::not_equal(Self, Self) -> Bool
 pub fn Int2::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Int3 {
   x : Int32
   y : Int32
   z : Int32
-} derive(Eq, @debug.Debug)
+}
 pub fn Int3::equal(Self, Self) -> Bool
 pub fn Int3::new(Int32, Int32, Int32) -> Self
 pub fn Int3::not_equal(Self, Self) -> Bool
 pub fn Int3::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Int4 {
   x : Int32
   y : Int32
   z : Int32
   w : Int32
-} derive(Eq, @debug.Debug)
+}
 pub fn Int4::equal(Self, Self) -> Bool
 pub fn Int4::new(Int32, Int32, Int32, Int32) -> Self
 pub fn Int4::not_equal(Self, Self) -> Bool
 pub fn Int4::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct IntRange {
   min : Int32
   max : Int32
-} derive(Eq, @debug.Debug)
+}
 pub fn IntRange::equal(Self, Self) -> Bool
 pub fn IntRange::new(Int32, Int32) -> Self
 pub fn IntRange::not_equal(Self, Self) -> Bool
@@ -328,6 +348,7 @@ pub fn Io::clear_input_mouse(Self) -> Unit
 pub fn Io::set_app_accepting_events(Self, Bool) -> Unit
 pub fn Io::set_key_event_native_data(Self, Key, Int32, Int32, native_legacy_index? : Int32) -> Unit
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ItemFlag {
   NoTabStop
   NoNav
@@ -336,11 +357,12 @@ pub(all) enum ItemFlag {
   AutoClosePopups
   AllowDuplicateId
   Disabled
-} derive(Eq, @debug.Debug)
+}
 pub fn ItemFlag::equal(Self, Self) -> Bool
 pub fn ItemFlag::not_equal(Self, Self) -> Bool
 pub fn ItemFlag::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ItemState {
   active : Bool
   hovered : Bool
@@ -352,11 +374,12 @@ pub(all) struct ItemState {
   deactivated_after_edit : Bool
   toggled_open : Bool
   visible : Bool
-} derive(Eq, @debug.Debug)
+}
 pub fn ItemState::equal(Self, Self) -> Bool
 pub fn ItemState::not_equal(Self, Self) -> Bool
 pub fn ItemState::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum Key {
   NoKey
   Tab
@@ -515,7 +538,7 @@ pub(all) enum Key {
   ModAlt
   ModSuper
   ModShortcut
-} derive(Eq, @debug.Debug)
+}
 pub fn Key::equal(Self, Self) -> Bool
 pub fn Key::not_equal(Self, Self) -> Bool
 pub fn Key::to_repr(Self) -> @debug.Repr
@@ -527,7 +550,8 @@ pub fn MenuBarUi::menu_item(Self, String, selected? : Bool, enabled? : Bool, sty
 type MenuUi
 pub fn MenuUi::menu_item(Self, String, selected? : Bool, enabled? : Bool, style? : Array[StyleSheet], () -> Unit raise ImGuiError) -> Unit raise ImGuiError
 
-type MouseButton derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type MouseButton
 pub fn MouseButton::equal(Self, Self) -> Bool
 pub fn MouseButton::left() -> Self
 pub fn MouseButton::middle() -> Self
@@ -535,15 +559,17 @@ pub fn MouseButton::not_equal(Self, Self) -> Bool
 pub fn MouseButton::right() -> Self
 pub fn MouseButton::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum MouseSource {
   Mouse
   TouchScreen
   Pen
-} derive(Eq, @debug.Debug)
+}
 pub fn MouseSource::equal(Self, Self) -> Bool
 pub fn MouseSource::not_equal(Self, Self) -> Bool
 pub fn MouseSource::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum PopupFlag {
   MouseButtonLeft
   MouseButtonRight
@@ -554,7 +580,7 @@ pub(all) enum PopupFlag {
   AnyPopId
   AnyPopupLevel
   AnyPopup
-} derive(Eq, @debug.Debug)
+}
 pub fn PopupFlag::equal(Self, Self) -> Bool
 pub fn PopupFlag::not_equal(Self, Self) -> Bool
 pub fn PopupFlag::to_repr(Self) -> @debug.Repr
@@ -565,16 +591,18 @@ pub fn PopupUi::close(Self) -> Unit raise ImGuiError
 pub fn PopupUi::separator(Self, style? : Array[StyleSheet]) -> Unit raise ImGuiError
 pub fn PopupUi::text(Self, String, style? : Array[StyleSheet]) -> Unit raise ImGuiError
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ScrollState {
   x : Float
   y : Float
   max_x : Float
   max_y : Float
-} derive(Eq, @debug.Debug)
+}
 pub fn ScrollState::equal(Self, Self) -> Bool
 pub fn ScrollState::not_equal(Self, Self) -> Bool
 pub fn ScrollState::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum SelectableFlag {
   NoAutoClosePopups
   SpanAllColumns
@@ -584,11 +612,12 @@ pub(all) enum SelectableFlag {
   Highlight
   SelectOnNav
   DontClosePopups
-} derive(Eq, @debug.Debug)
+}
 pub fn SelectableFlag::equal(Self, Self) -> Bool
 pub fn SelectableFlag::not_equal(Self, Self) -> Bool
 pub fn SelectableFlag::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum SliderFlag {
   Logarithmic
   NoRoundToFormat
@@ -599,7 +628,7 @@ pub(all) enum SliderFlag {
   NoSpeedTweaks
   ColorMarkers
   AlwaysClamp
-} derive(Eq, @debug.Debug)
+}
 pub fn SliderFlag::equal(Self, Self) -> Bool
 pub fn SliderFlag::not_equal(Self, Self) -> Bool
 pub fn SliderFlag::to_repr(Self) -> @debug.Repr
@@ -610,6 +639,7 @@ pub fn Style::colors_dark(Self) -> Unit
 pub fn Style::colors_light(Self) -> Unit
 pub fn Style::scale_all_sizes(Self, Float) -> Unit
 
+#derive(Eq, @debug.Debug)
 pub(all) enum StyleSheet {
   Text(Color)
   TextDisabled(Color)
@@ -666,11 +696,12 @@ pub(all) enum StyleSheet {
   TreeLinesSize(Float)
   SeparatorSize(Float)
   SeparatorTextBorderSize(Float)
-} derive(Eq, @debug.Debug)
+}
 pub fn StyleSheet::equal(Self, Self) -> Bool
 pub fn StyleSheet::not_equal(Self, Self) -> Bool
 pub fn StyleSheet::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum TabBarFlag {
   Reorderable
   AutoSelectNewTabs
@@ -683,7 +714,7 @@ pub(all) enum TabBarFlag {
   FittingPolicyShrink
   FittingPolicyScroll
   FittingPolicyResizeDown
-} derive(Eq, @debug.Debug)
+}
 pub fn TabBarFlag::equal(Self, Self) -> Bool
 pub fn TabBarFlag::not_equal(Self, Self) -> Bool
 pub fn TabBarFlag::to_repr(Self) -> @debug.Repr
@@ -692,6 +723,7 @@ type TabBarUi
 pub fn TabBarUi::tab_item(Self, String, flags? : Array[TabItemFlag], style? : Array[StyleSheet], (TabItemUi) -> Unit raise ImGuiError) -> Unit raise ImGuiError
 pub fn TabBarUi::tab_item_open(Self, String, @ref.Ref[Bool], flags? : Array[TabItemFlag], style? : Array[StyleSheet], (TabItemUi) -> Unit raise ImGuiError) -> Unit raise ImGuiError
 
+#derive(Eq, @debug.Debug)
 pub(all) enum TabItemFlag {
   UnsavedDocument
   SetSelected
@@ -702,7 +734,7 @@ pub(all) enum TabItemFlag {
   Leading
   Trailing
   NoAssumedClosure
-} derive(Eq, @debug.Debug)
+}
 pub fn TabItemFlag::equal(Self, Self) -> Bool
 pub fn TabItemFlag::not_equal(Self, Self) -> Bool
 pub fn TabItemFlag::to_repr(Self) -> @debug.Repr
@@ -712,7 +744,8 @@ pub fn TabItemUi::separator(Self, style? : Array[StyleSheet]) -> Unit raise ImGu
 pub fn TabItemUi::table(Self, String, Int32, flags? : Array[TableFlag], style? : Array[StyleSheet], (TableUi) -> Unit raise ImGuiError) -> Unit raise ImGuiError
 pub fn TabItemUi::text(Self, String, style? : Array[StyleSheet]) -> Unit raise ImGuiError
 
-type TableBgTarget derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug)
+type TableBgTarget
 pub fn TableBgTarget::cell_bg() -> Self
 pub fn TableBgTarget::equal(Self, Self) -> Bool
 pub fn TableBgTarget::none() -> Self
@@ -721,6 +754,7 @@ pub fn TableBgTarget::row_bg0() -> Self
 pub fn TableBgTarget::row_bg1() -> Self
 pub fn TableBgTarget::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum TableColumnFlag {
   Disabled
   DefaultHide
@@ -745,11 +779,12 @@ pub(all) enum TableColumnFlag {
   IsVisible
   IsSorted
   IsHovered
-} derive(Eq, @debug.Debug)
+}
 pub fn TableColumnFlag::equal(Self, Self) -> Bool
 pub fn TableColumnFlag::not_equal(Self, Self) -> Bool
 pub fn TableColumnFlag::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum TableFlag {
   Resizable
   Reorderable
@@ -786,14 +821,15 @@ pub(all) enum TableFlag {
   SortMulti
   SortTristate
   HighlightHoveredColumn
-} derive(Eq, @debug.Debug)
+}
 pub fn TableFlag::equal(Self, Self) -> Bool
 pub fn TableFlag::not_equal(Self, Self) -> Bool
 pub fn TableFlag::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) enum TableRowFlag {
   Headers
-} derive(Eq, @debug.Debug)
+}
 pub fn TableRowFlag::equal(Self, Self) -> Bool
 pub fn TableRowFlag::not_equal(Self, Self) -> Bool
 pub fn TableRowFlag::to_repr(Self) -> @debug.Repr
@@ -820,6 +856,7 @@ pub fn TableUi::text(Self, String, style? : Array[StyleSheet]) -> Unit raise ImG
 type TooltipUi
 pub fn TooltipUi::text(Self, String, style? : Array[StyleSheet]) -> Unit raise ImGuiError
 
+#derive(Eq, @debug.Debug)
 pub(all) enum TreeNodeFlag {
   Selected
   Framed
@@ -844,7 +881,7 @@ pub(all) enum TreeNodeFlag {
   DrawLinesToNodes
   NavLeftJumpsBackHere
   SpanTextWidth
-} derive(Eq, @debug.Debug)
+}
 pub fn TreeNodeFlag::equal(Self, Self) -> Bool
 pub fn TreeNodeFlag::not_equal(Self, Self) -> Bool
 pub fn TreeNodeFlag::to_repr(Self) -> @debug.Repr
@@ -857,12 +894,13 @@ type Ui
 pub fn Ui::main_menu_bar(Self, style? : Array[StyleSheet], (MenuBarUi) -> Unit raise ImGuiError) -> Unit raise ImGuiError
 pub fn Ui::window(Self, String, flags? : Array[WindowFlag], style? : Array[StyleSheet], (WindowUi) -> Unit raise ImGuiError) -> Unit raise ImGuiError
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Vec4 {
   x : Float
   y : Float
   z : Float
   w : Float
-} derive(Eq, @debug.Debug)
+}
 pub fn Vec4::equal(Self, Self) -> Bool
 pub fn Vec4::new(Float, Float, Float, Float) -> Self
 pub fn Vec4::not_equal(Self, Self) -> Bool
@@ -871,6 +909,7 @@ pub fn Vec4::to_repr(Self) -> @debug.Repr
 pub fn Vec4::transparent() -> Self
 pub fn Vec4::white() -> Self
 
+#derive(Eq, @debug.Debug)
 pub(all) enum WindowFlag {
   NoTitleBar
   NoResize
@@ -894,17 +933,18 @@ pub(all) enum WindowFlag {
   NoNav
   NoDecoration
   NoInputs
-} derive(Eq, @debug.Debug)
+}
 pub fn WindowFlag::equal(Self, Self) -> Bool
 pub fn WindowFlag::not_equal(Self, Self) -> Bool
 pub fn WindowFlag::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct WindowState {
   appearing : Bool
   collapsed : Bool
   focused : Bool
   hovered : Bool
-} derive(Eq, @debug.Debug)
+}
 pub fn WindowState::equal(Self, Self) -> Bool
 pub fn WindowState::not_equal(Self, Self) -> Bool
 pub fn WindowState::to_repr(Self) -> @debug.Repr
