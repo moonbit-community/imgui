@@ -1,0 +1,1079 @@
+----
+import {
+  "moonbitlang/core/argparse",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/env",
+  "moonbitlang/core/hashset",
+  "moonbitlang/core/json",
+  "moonbitlang/core/path",
+  "moonbitlang/core/string",
+}
+----
+
+///|
+suberror UnsupportedType {
+  UnsupportedType(String)
+}
+
+///|
+fn is_reserved(name : String) -> Bool {
+  match name {
+    "as"
+    | "async"
+    | "break"
+    | "catch"
+    | "const"
+    | "continue"
+    | "derive"
+    | "else"
+    | "enum"
+    | "extern"
+    | "fn"
+    | "for"
+    | "if"
+    | "impl"
+    | "in"
+    | "is"
+    | "let"
+    | "loop"
+    | "match"
+    | "move"
+    | "priv"
+    | "pub"
+    | "raise"
+    | "return"
+    | "struct"
+    | "test"
+    | "trait"
+    | "try"
+    | "type"
+    | "var"
+    | "while"
+    | "with" => true
+    _ => false
+  }
+}
+
+///|
+fn builtin_to_moonbit(builtin : String) -> String? {
+  match builtin {
+    "bool" => Some("Bool")
+    "char" => Some("Byte")
+    "double" => Some("Double")
+    "float" => Some("Float")
+    "int" => Some("Int")
+    "long" => Some("Int64")
+    "long_long" => Some("Int64")
+    "short" => Some("Int")
+    "signed_char" => Some("Byte")
+    "signed_int" => Some("Int")
+    "signed_long" => Some("Int64")
+    "signed_long_long" => Some("Int64")
+    "signed_short" => Some("Int")
+    "unsigned_char" => Some("Byte")
+    "unsigned_int" => Some("UInt")
+    "unsigned_long" => Some("UInt64")
+    "unsigned_long_long" => Some("UInt64")
+    "unsigned_short" => Some("UInt")
+    _ => None
+  }
+}
+
+///|
+fn is_primitive_moonbit_type(typ : String) -> Bool {
+  match typ {
+    "Bool"
+    | "Byte"
+    | "Int"
+    | "UInt"
+    | "Int64"
+    | "UInt64"
+    | "Float"
+    | "Double" => true
+    _ => false
+  }
+}
+
+///|
+fn is_ascii_lower(c : Char) -> Bool {
+  c >= 'a' && c <= 'z'
+}
+
+///|
+fn is_ascii_upper(c : Char) -> Bool {
+  c >= 'A' && c <= 'Z'
+}
+
+///|
+fn is_ascii_digit(c : Char) -> Bool {
+  c >= '0' && c <= '9'
+}
+
+///|
+fn is_ascii_alnum_or_underscore(c : Char) -> Bool {
+  is_ascii_lower(c) || is_ascii_upper(c) || is_ascii_digit(c) || c == '_'
+}
+
+///|
+fn ascii_to_upper(c : Char) -> Char {
+  if is_ascii_lower(c) {
+    (c.to_int() - 32).unsafe_to_char()
+  } else {
+    c
+  }
+}
+
+///|
+fn ascii_to_lower(c : Char) -> Char {
+  if is_ascii_upper(c) {
+    (c.to_int() + 32).unsafe_to_char()
+  } else {
+    c
+  }
+}
+
+///|
+fn to_snake(raw_name : String) -> String {
+  let step1 = raw_name
+    .replace_all(old="::", new="_")
+    .replace_all(old="-", new="_")
+  // re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", step1)
+  let c1 = step1.to_array()
+  let b2 = StringBuilder()
+  for i = 0; i < c1.length(); i = i + 1 {
+    let ch = c1[i]
+    b2.write_char(ch)
+    if i + 1 < c1.length() &&
+      (is_ascii_lower(ch) || is_ascii_digit(ch)) &&
+      is_ascii_upper(c1[i + 1]) {
+      b2.write_char('_')
+    }
+  }
+  // re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1_\2", step2)
+  let c2 = b2.to_string().to_array()
+  let b3 = StringBuilder()
+  for i = 0; i < c2.length(); i = i + 1 {
+    let ch = c2[i]
+    b3.write_char(ch)
+    if i + 2 < c2.length() &&
+      is_ascii_upper(ch) &&
+      is_ascii_upper(c2[i + 1]) &&
+      is_ascii_lower(c2[i + 2]) {
+      b3.write_char('_')
+    }
+  }
+  // re.sub(r"[^A-Za-z0-9_]", "_", ...), collapse _+, strip _, lower
+  let c3 = b3.to_string().to_array()
+  let b4 = StringBuilder()
+  let mut prev_underscore = true
+  for ch in c3 {
+    let mapped = if is_ascii_alnum_or_underscore(ch) {
+      ascii_to_lower(ch)
+    } else {
+      '_'
+    }
+    if mapped == '_' {
+      if !prev_underscore {
+        b4.write_char('_')
+        prev_underscore = true
+      }
+    } else {
+      b4.write_char(mapped)
+      prev_underscore = false
+    }
+  }
+  let mut name = b4.to_string()
+  if name.has_suffix("_") {
+    name = name[:name.length() - 1].to_owned()
+  }
+  if name.is_empty() {
+    name = "value"
+  }
+  if is_reserved(name) {
+    name = "\{name}_"
+  }
+  let chars = name.to_array()
+  if chars.length() > 0 && is_ascii_digit(chars[0]) {
+    name = "_\{name}"
+  }
+  name
+}
+
+///|
+fn literal_type(value : Int64) -> String {
+  if value >= -2147483648L && value <= 2147483647L {
+    "Int"
+  } else if value >= 0L && value <= 4294967295L {
+    "UInt"
+  } else {
+    "Int64"
+  }
+}
+
+///|
+fn literal_value(value : Int64, typ : String) -> String {
+  if typ == "UInt" {
+    "\{value}U"
+  } else if typ == "Int64" {
+    "\{value}L"
+  } else {
+    value.to_string()
+  }
+}
+
+///|
+fn is_decimal_literal(s : String) -> Bool {
+  let chars = s.to_array()
+  if chars.is_empty() {
+    return false
+  }
+  let start = if chars[0] == '-' { 1 } else { 0 }
+  if start >= chars.length() {
+    return false
+  }
+  for i = start; i < chars.length(); i = i + 1 {
+    if !is_ascii_digit(chars[i]) {
+      return false
+    }
+  }
+  true
+}
+
+///|
+fn is_hex_digit(c : Char) -> Bool {
+  is_ascii_digit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')
+}
+
+///|
+fn is_hex_literal(s : String) -> Bool {
+  if !s.has_prefix("0x") {
+    return false
+  }
+  let chars = s.to_array()
+  if chars.length() <= 2 {
+    return false
+  }
+  for i = 2; i < chars.length(); i = i + 1 {
+    if !is_hex_digit(chars[i]) {
+      return false
+    }
+  }
+  true
+}
+
+///|
+fn parse_define(content : String?) -> (String, String)? {
+  match content {
+    None => None
+    Some(raw) => {
+      let value = raw.trim().to_owned()
+      if value.has_prefix("\"") && value.has_suffix("\"") {
+        return Some(("String", value))
+      }
+      if is_decimal_literal(value) {
+        let parsed : Int64? = Some(@string.parse_int64(value)) catch {
+          _ => None
+        }
+        match parsed {
+          Some(integer) => {
+            let typ = literal_type(integer)
+            return Some((typ, literal_value(integer, typ)))
+          }
+          None => return None
+        }
+      }
+      if is_hex_literal(value) {
+        let hex_digits = value[2:]
+        let parsed : Int64? = Some(@string.parse_int64(hex_digits, radix=16)) catch {
+          _ => None
+        }
+        match parsed {
+          Some(integer) => {
+            let typ = literal_type(integer)
+            return Some((typ, literal_value(integer, typ)))
+          }
+          None => return None
+        }
+      }
+      None
+    }
+  }
+}
+
+///|
+fn to_type_name(name : String, used : @hashset.HashSet[String]) -> String {
+  let buf = StringBuilder()
+  for ch in name {
+    if is_ascii_alnum_or_underscore(ch) {
+      buf.write_char(ch)
+    } else {
+      buf.write_char('_')
+    }
+  }
+  let mut raw = buf.to_string()
+  let mut start = 0
+  let chars = raw.to_array()
+  let mut end = chars.length()
+  while start < end && chars[start] == '_' {
+    start += 1
+  }
+  while end > start && chars[end - 1] == '_' {
+    end -= 1
+  }
+  raw = if start >= end {
+    "AnonymousType"
+  } else {
+    let trimmed = StringBuilder()
+    for i = start; i < end; i = i + 1 {
+      trimmed.write_char(chars[i])
+    }
+    trimmed.to_string()
+  }
+  let cand_buf = StringBuilder()
+  for part in raw.split("_") {
+    let p = part.to_owned()
+    if p.is_empty() {
+      continue
+    }
+    let pc = p.to_array()
+    cand_buf.write_char(ascii_to_upper(pc[0]))
+    for i = 1; i < pc.length(); i = i + 1 {
+      cand_buf.write_char(pc[i])
+    }
+  }
+  let mut candidate = cand_buf.to_string()
+  let cand_chars = candidate.to_array()
+  if cand_chars.is_empty() || !is_ascii_upper(cand_chars[0]) {
+    candidate = "Type\{candidate}"
+  }
+  let base = candidate
+  let mut index = 2
+  while used.contains(candidate) {
+    candidate = "\{base}\{index}"
+    index += 1
+  }
+  used.insert(candidate)
+  candidate
+}
+
+///|
+fn json_obj(j : Json) -> Map[String, Json] {
+  match j {
+    Object(m) => m
+    _ => abort("expected JSON object")
+  }
+}
+
+///|
+fn json_arr(j : Json) -> Array[Json] {
+  match j {
+    Array(a) => a
+    _ => abort("expected JSON array")
+  }
+}
+
+///|
+fn json_str(j : Json) -> String {
+  match j {
+    String(s) => s
+    _ => abort("expected JSON string")
+  }
+}
+
+///|
+fn obj_get_str(m : Map[String, Json], key : String) -> String? {
+  match m.get(key) {
+    Some(String(s)) => Some(s)
+    _ => None
+  }
+}
+
+///|
+fn obj_get_bool(m : Map[String, Json], key : String) -> Bool {
+  match m.get(key) {
+    Some(True) => true
+    _ => false
+  }
+}
+
+///|
+fn obj_get_obj(m : Map[String, Json], key : String) -> Map[String, Json]? {
+  match m.get(key) {
+    Some(Object(o)) => Some(o)
+    _ => None
+  }
+}
+
+///|
+fn obj_get_arr(m : Map[String, Json], key : String) -> Array[Json] {
+  match m.get(key) {
+    Some(Array(a)) => a
+    _ => []
+  }
+}
+
+///|
+fn default_is_null(arg : Map[String, Json]) -> Bool {
+  match arg.get("default_value") {
+    Some(String(s)) => s.trim() == "NULL"
+    _ => false
+  }
+}
+
+///|
+fn is_function_pointer_typedef_item(item : Map[String, Json]) -> Bool {
+  match obj_get_obj(item, "type") {
+    Some(typ) =>
+      match obj_get_obj(typ, "description") {
+        Some(desc) =>
+          if obj_get_str(desc, "kind") != Some("Type") {
+            false
+          } else {
+            match obj_get_obj(desc, "inner_type") {
+              Some(ptr) =>
+                if obj_get_str(ptr, "kind") != Some("Pointer") {
+                  false
+                } else {
+                  match obj_get_obj(ptr, "inner_type") {
+                    Some(inner) =>
+                      obj_get_str(inner, "kind") == Some("Function")
+                    None => false
+                  }
+                }
+              None => false
+            }
+          }
+        None => false
+      }
+    None => false
+  }
+}
+
+///|
+struct BindingModel {
+  struct_names : @hashset.HashSet[String]
+  sorted_struct_names : Array[String]
+  typedefs : Map[String, Map[String, Json]]
+  function_typedefs : Map[String, Map[String, Json]]
+  struct_type_names : Map[String, String]
+  external_type_values : @hashset.HashSet[String]
+  used_function_names : @hashset.HashSet[String]
+}
+
+///|
+fn BindingModel::new(metadata : Map[String, Json]) -> BindingModel {
+  let struct_names : @hashset.HashSet[String] = @hashset.HashSet([])
+  for item in obj_get_arr(metadata, "structs") {
+    let o = json_obj(item)
+    struct_names.insert(json_str(o["name"]))
+  }
+  let sorted_struct_names : Array[String] = []
+  for name in struct_names {
+    sorted_struct_names.push(name)
+  }
+  sorted_struct_names.sort_by(fn(a, b) { a.lexical_compare(b) })
+  let typedefs : Map[String, Map[String, Json]] = Map([])
+  let function_typedefs : Map[String, Map[String, Json]] = Map([])
+  for item in obj_get_arr(metadata, "typedefs") {
+    let o = json_obj(item)
+    let name = json_str(o["name"])
+    typedefs[name] = o
+    if is_function_pointer_typedef_item(o) {
+      function_typedefs[name] = o
+    }
+  }
+  let used_type_names : @hashset.HashSet[String] = @hashset.HashSet([])
+  let struct_type_names : Map[String, String] = Map([])
+  let external_type_values : @hashset.HashSet[String] = @hashset.HashSet([])
+  for name in sorted_struct_names {
+    let mbt_name = to_type_name(name, used_type_names)
+    struct_type_names[name] = mbt_name
+    external_type_values.insert(mbt_name)
+  }
+  {
+    struct_names,
+    sorted_struct_names,
+    typedefs,
+    function_typedefs,
+    struct_type_names,
+    external_type_values,
+    used_function_names: @hashset.HashSet([]),
+  }
+}
+
+///|
+fn BindingModel::moonbit_builtin(
+  _self : BindingModel,
+  desc : Map[String, Json],
+) -> String raise UnsupportedType {
+  let builtin = json_str(desc["builtin_type"])
+  if builtin == "void" {
+    return "Unit"
+  }
+  match builtin_to_moonbit(builtin) {
+    Some(mbt) => mbt
+    None => raise UnsupportedType("unsupported builtin type `\{builtin}`")
+  }
+}
+
+///|
+fn BindingModel::function_ref_type(
+  self : BindingModel,
+  name : String,
+) -> String raise UnsupportedType {
+  let typedef = self.function_typedefs[name]
+  let typ = json_obj(typedef["type"])
+  let details = match obj_get_obj(typ, "type_details") {
+    Some(d) => d
+    None =>
+      raise UnsupportedType("function pointer typedef `\{name}` has no details")
+  }
+  let ret_desc = json_obj(json_obj(details["return_type"])["description"])
+  let ret = self.type_for_desc(ret_desc, nullable=false, is_return=true)
+  let args : Array[String] = []
+  for arg_json in obj_get_arr(details, "arguments") {
+    let arg = json_obj(arg_json)
+    let arg_desc = json_obj(json_obj(arg["type"])["description"])
+    args.push(
+      self.type_for_desc(
+        arg_desc,
+        nullable=default_is_null(arg),
+        is_return=false,
+      ),
+    )
+  }
+  let fn_sig = if args.is_empty() {
+    "() -> \{ret}"
+  } else {
+    let joined = args.join(", ")
+    "(\{joined}) -> \{ret}"
+  }
+  "FuncRef[\{fn_sig}]"
+}
+
+///|
+fn BindingModel::resolve_user_type(
+  self : BindingModel,
+  name : String,
+) -> String raise UnsupportedType {
+  if self.function_typedefs.contains(name) {
+    return self.function_ref_type(name)
+  }
+  if self.struct_names.contains(name) {
+    return self.struct_type_names[name]
+  }
+  match self.typedefs.get(name) {
+    None => "Int"
+    Some(typedef) => {
+      let desc = json_obj(json_obj(typedef["type"])["description"])
+      self.type_for_desc(desc, nullable=false, is_return=false)
+    }
+  }
+}
+
+///|
+fn BindingModel::pointed_type(
+  self : BindingModel,
+  inner : Map[String, Json],
+  nullable : Bool,
+) -> String raise UnsupportedType {
+  let kind = obj_get_str(inner, "kind").unwrap_or("")
+  if kind == "Builtin" {
+    let builtin = json_str(inner["builtin_type"])
+    if builtin == "char" {
+      return if nullable { "Option[Ref[Byte]]" } else { "Bytes" }
+    }
+    if builtin == "void" {
+      return "VoidPtr"
+    }
+    let pointee = self.moonbit_builtin(inner)
+    return if nullable { "Option[Ref[\{pointee}]]" } else { "Ref[\{pointee}]" }
+  }
+  if kind == "User" {
+    let name = json_str(inner["name"])
+    if self.function_typedefs.contains(name) {
+      if nullable {
+        raise UnsupportedType(
+          "nullable function pointer `\{name}` is not representable without a thunk",
+        )
+      }
+      return self.function_ref_type(name)
+    }
+    let pointee = self.resolve_user_type(name)
+    if is_primitive_moonbit_type(pointee) {
+      return if nullable {
+        "Option[Ref[\{pointee}]]"
+      } else {
+        "Ref[\{pointee}]"
+      }
+    }
+    return pointee
+  }
+  if kind == "Pointer" {
+    let nested = self.pointed_type(json_obj(inner["inner_type"]), false)
+    return if nullable { "Option[Ref[\{nested}]]" } else { "Ref[\{nested}]" }
+  }
+  if kind == "Type" {
+    return self.pointed_type(json_obj(inner["inner_type"]), nullable)
+  }
+  raise UnsupportedType("unsupported pointer target `\{kind}`")
+}
+
+///|
+fn BindingModel::type_for_desc(
+  self : BindingModel,
+  desc : Map[String, Json],
+  nullable~ : Bool,
+  is_return~ : Bool,
+) -> String raise UnsupportedType {
+  let kind = obj_get_str(desc, "kind").unwrap_or("")
+  if kind == "Builtin" {
+    return self.moonbit_builtin(desc)
+  }
+  if kind == "User" {
+    let name = json_str(desc["name"])
+    if self.struct_names.contains(name) && !is_return {
+      raise UnsupportedType("struct value `\{name}` must be passed by pointer")
+    }
+    if self.struct_names.contains(name) && is_return {
+      raise UnsupportedType("struct return `\{name}` is not ABI-direct")
+    }
+    return self.resolve_user_type(name)
+  }
+  if kind == "Pointer" {
+    return self.pointed_type(json_obj(desc["inner_type"]), nullable)
+  }
+  if kind == "Array" {
+    let inner = self.type_for_desc(
+      json_obj(desc["inner_type"]),
+      nullable=false,
+      is_return=false,
+    )
+    return "FixedArray[\{inner}]"
+  }
+  if kind == "Type" {
+    return self.type_for_desc(
+      json_obj(desc["inner_type"]),
+      nullable~,
+      is_return~,
+    )
+  }
+  if kind == "Function" {
+    raise UnsupportedType(
+      "inline function type is not representable as a direct extern",
+    )
+  }
+  raise UnsupportedType("unsupported type kind `\{kind}`")
+}
+
+///|
+fn BindingModel::return_type(
+  self : BindingModel,
+  fn_item : Map[String, Json],
+) -> String raise UnsupportedType {
+  let desc = json_obj(json_obj(fn_item["return_type"])["description"])
+  if obj_get_str(desc, "kind") == Some("Pointer") {
+    return self.pointed_type(json_obj(desc["inner_type"]), true)
+  }
+  self.type_for_desc(desc, nullable=false, is_return=true)
+}
+
+///|
+fn BindingModel::arg_type(
+  self : BindingModel,
+  arg : Map[String, Json],
+) -> String raise UnsupportedType {
+  if obj_get_bool(arg, "is_varargs") {
+    raise UnsupportedType("C varargs are not ABI-direct")
+  }
+  let desc = json_obj(json_obj(arg["type"])["description"])
+  let mut nullable = default_is_null(arg)
+  if obj_get_str(desc, "kind") == Some("Pointer") {
+    let inner = obj_get_obj(desc, "inner_type").unwrap_or(Map([]))
+    let is_required_c_string = obj_get_str(inner, "kind") == Some("Builtin") &&
+      obj_get_str(inner, "builtin_type") == Some("char") &&
+      !nullable
+    if !is_required_c_string {
+      nullable = true
+    }
+  }
+  self.type_for_desc(desc, nullable~, is_return=false)
+}
+
+///|
+fn BindingModel::unique_function_name(
+  self : BindingModel,
+  symbol : String,
+) -> String {
+  let base = to_snake(symbol)
+  let mut name = base
+  let mut index = 2
+  while self.used_function_names.contains(name) {
+    name = "\{base}_\{index}"
+    index += 1
+  }
+  self.used_function_names.insert(name)
+  name
+}
+
+///|
+fn BindingModel::emit_extern(
+  self : BindingModel,
+  fn_item : Map[String, Json],
+) -> (Array[String], String?) {
+  if obj_get_bool(fn_item, "is_imstr_helper") {
+    return ([], Some("ImStr helper is not emitted by the pinned C ABI"))
+  }
+  let (ret, params) = try {
+    let r = self.return_type(fn_item)
+    let ps : Array[String] = []
+    for arg_json in obj_get_arr(fn_item, "arguments") {
+      ps.push(self.arg_type(json_obj(arg_json)))
+    }
+    (r, ps)
+  } catch {
+    UnsupportedType(msg) => return ([], Some(msg))
+  }
+  let bind_symbol = json_str(fn_item["name"])
+  let name = self.unique_function_name(bind_symbol)
+  let args : Array[String] = []
+  let borrow : Array[String] = []
+  let borrow_set : @hashset.HashSet[String] = @hashset.HashSet([])
+  for i = 0; i < params.length(); i = i + 1 {
+    let typ = params[i]
+    let pname = "_p\{i}"
+    args.push("\{pname} : \{typ}")
+    if typ == "Bytes" {
+      borrow.push(pname)
+      borrow_set.insert(pname)
+    }
+  }
+  for i = 0; i < params.length(); i = i + 1 {
+    let typ = params[i]
+    let pname = "_p\{i}"
+    let should_borrow = typ == "Bytes" ||
+      typ == "VoidPtr" ||
+      self.external_type_values.contains(typ) ||
+      typ.has_prefix("Ref[") ||
+      typ.has_prefix("Option[Ref[") ||
+      typ.has_prefix("FixedArray[") ||
+      typ.has_prefix("FuncRef[")
+    if should_borrow && !borrow_set.contains(pname) {
+      borrow.push(pname)
+      borrow_set.insert(pname)
+    }
+  }
+  let lines : Array[String] = [
+    "///|",
+    "/// Direct dear_bindings C ABI binding for `\{bind_symbol}`.",
+  ]
+  if !borrow.is_empty() {
+    let joined_borrow = borrow.join(", ")
+    lines.push("#borrow(\{joined_borrow})")
+  }
+  if !args.is_empty() {
+    let joined_args = args.join(", ")
+    let one_line = "pub extern \"C\" fn \{name}(\{joined_args}) -> \{ret} = \"\{bind_symbol}\""
+    if one_line.length() <= 100 {
+      lines.push(one_line)
+    } else {
+      lines.push("pub extern \"C\" fn \{name}(")
+      for arg in args {
+        lines.push("  \{arg},")
+      }
+      lines.push(") -> \{ret} = \"\{bind_symbol}\"")
+    }
+  } else {
+    lines.push("pub extern \"C\" fn \{name}() -> \{ret} = \"\{bind_symbol}\"")
+  }
+  (lines, None)
+}
+
+///|
+fn json_to_int64(j : Json) -> Int64 {
+  match j {
+    Number(n, ..) => n.to_int64()
+    String(s) =>
+      @string.parse_int64(s) catch {
+        _ => abort("invalid int: \{s}")
+      }
+    _ => abort("expected numeric enum value")
+  }
+}
+
+///|
+fn generate(metadata : Map[String, Json]) -> (String, String, String) {
+  let model = BindingModel::new(metadata)
+  let lines : Array[String] = [
+    "///|", "/// Pure MoonBit extern bindings generated from `dcimgui.json`.", "///",
+    "/// This package contains no hand-written bridge code. Pointer ABI follows",
+    "/// MoonBit native rules: `Bytes` for non-null UTF-8 `char*`, `Ref[T]`", "/// for primitive `T*`, `Option[Ref[T]]` for nullable primitive `T*`,",
+    "/// and direct `#external` handle types for C pointers represented by", "/// external types.",
+    "", "///|", "/// Opaque ABI carrier for `void*` values.", "#external", "pub(all) type VoidPtr",
+    "", "///|", "/// Null `VoidPtr` handle.", "pub extern \"C\" fn VoidPtr::null() -> VoidPtr = \"moonbit_imgui_null\"",
+    "", "///|", "/// Returns true when this `VoidPtr` handle is null.", "#borrow(self)",
+    "pub extern \"C\" fn VoidPtr::is_null(self : VoidPtr) -> Bool = \"moonbit_is_null\"",
+    "",
+  ]
+  for c_name in model.sorted_struct_names {
+    let moonbit_name = model.struct_type_names[c_name]
+    lines.push("///|")
+    lines.push("/// Opaque C pointer handle for `\{c_name}`.")
+    lines.push("#external")
+    lines.push("pub(all) type \{moonbit_name}")
+    lines.push("")
+    lines.push("///|")
+    lines.push("/// Null `\{moonbit_name}` handle.")
+    lines.push(
+      "pub extern \"C\" fn \{moonbit_name}::null() -> \{moonbit_name} = \"moonbit_imgui_null\"",
+    )
+    lines.push("")
+    lines.push("///|")
+    lines.push("/// Returns true when this `\{moonbit_name}` handle is null.")
+    lines.push("#borrow(self)")
+    lines.push(
+      "pub extern \"C\" fn \{moonbit_name}::is_null(self : \{moonbit_name}) -> Bool = \"moonbit_is_null\"",
+    )
+    lines.push("")
+  }
+  let typedefs_arr = obj_get_arr(metadata, "typedefs")
+  let used_alias_names : @hashset.HashSet[String] = @hashset.HashSet([])
+  for typedef_json in typedefs_arr {
+    let typedef = json_obj(typedef_json)
+    let name = json_str(typedef["name"])
+    if used_alias_names.contains(name) {
+      continue
+    }
+    if model.struct_names.contains(name) ||
+      model.function_typedefs.contains(name) {
+      continue
+    }
+    let resolved : String? = Some(model.resolve_user_type(name)) catch {
+      UnsupportedType(_) => None
+    }
+    match resolved {
+      Some(typ) if is_primitive_moonbit_type(typ) => {
+        used_alias_names.insert(name)
+        lines.push("///|")
+        lines.push("/// ABI alias for C typedef `\{name}`.")
+        lines.push("pub type \{name} = \{typ}")
+        lines.push("")
+      }
+      _ => ()
+    }
+  }
+  for typedef_json in typedefs_arr {
+    let typedef = json_obj(typedef_json)
+    let name = json_str(typedef["name"])
+    if used_alias_names.contains(name) {
+      continue
+    }
+    if !model.function_typedefs.contains(name) {
+      continue
+    }
+    let resolved : String? = Some(model.function_ref_type(name)) catch {
+      UnsupportedType(_) => None
+    }
+    match resolved {
+      Some(typ) => {
+        used_alias_names.insert(name)
+        lines.push("///|")
+        lines.push("/// ABI alias for C function pointer typedef `\{name}`.")
+        lines.push("pub type \{name} = \{typ}")
+        lines.push("")
+      }
+      None => ()
+    }
+  }
+  let defines_arr = obj_get_arr(metadata, "defines")
+  let skipped_defines : Array[(String, String)] = []
+  let used_constant_names : @hashset.HashSet[String] = @hashset.HashSet([])
+  for define_json in defines_arr {
+    let def_item = json_obj(define_json)
+    if obj_get_bool(def_item, "is_internal") {
+      continue
+    }
+    let def_name = json_str(def_item["name"])
+    let fn_name = to_snake(def_name)
+    if used_constant_names.contains(fn_name) {
+      skipped_defines.push((def_name, "duplicate generated name"))
+      continue
+    }
+    match parse_define(obj_get_str(def_item, "content")) {
+      None => {
+        skipped_defines.push(
+          (def_name, "macro is not a literal numeric or string value"),
+        )
+        continue
+      }
+      Some((typ, value)) => {
+        used_constant_names.insert(fn_name)
+        lines.push("///|")
+        lines.push("/// Generated constant binding for define `\{def_name}`.")
+        lines.push("pub fn \{fn_name}() -> \{typ} {")
+        lines.push("  \{value}")
+        lines.push("}")
+        lines.push("")
+      }
+    }
+  }
+  let enums_arr = obj_get_arr(metadata, "enums")
+  let mut enum_values_count = 0
+  for enum_json in enums_arr {
+    let enum_item = json_obj(enum_json)
+    if obj_get_bool(enum_item, "is_internal") {
+      continue
+    }
+    let elements = obj_get_arr(enum_item, "elements")
+    enum_values_count += elements.length()
+    for elem_json in elements {
+      let element = json_obj(elem_json)
+      if obj_get_bool(element, "is_internal") {
+        continue
+      }
+      let elem_name = json_str(element["name"])
+      let fn_name = to_snake(elem_name)
+      if used_constant_names.contains(fn_name) {
+        continue
+      }
+      used_constant_names.insert(fn_name)
+      let value = json_to_int64(element["value"])
+      let wrapped = if value > 2147483647L {
+        value - 4294967296L
+      } else {
+        value
+      }
+      lines.push("///|")
+      lines.push(
+        "/// Generated constant binding for enum value `\{elem_name}`.",
+      )
+      lines.push("pub fn \{fn_name}() -> Int {")
+      lines.push("  \{wrapped}")
+      lines.push("}")
+      lines.push("")
+    }
+  }
+  let functions_arr = obj_get_arr(metadata, "functions")
+  let skipped_functions : Array[(String, String)] = []
+  let mut emitted = 0
+  for fn_json in functions_arr {
+    let fn_item = json_obj(fn_json)
+    let (emitted_lines, reason) = model.emit_extern(fn_item)
+    match reason {
+      Some(r) => skipped_functions.push((json_str(fn_item["name"]), r))
+      None => {
+        emitted += 1
+        for line in emitted_lines {
+          lines.push(line)
+        }
+        lines.push("")
+      }
+    }
+  }
+  let text = lines.join("\n").trim_end().to_owned() + "\n"
+  let structs_arr = json_arr(metadata["structs"])
+  let coverage : Array[String] = [
+    "# Generated Binding Coverage",
+    "",
+    "This report is generated from `dcimgui.json`.",
+    "",
+    "- Struct external types: \{model.sorted_struct_names.length()} / \{structs_arr.length()}",
+    "- Typedefs: \{typedefs_arr.length()}",
+    "- Defines emitted: \{defines_arr.length() - skipped_defines.length()} / \{defines_arr.length()}",
+    "- Enum values emitted: \{enum_values_count}",
+    "- C functions emitted: \{emitted} / \{functions_arr.length()}",
+    "",
+  ]
+  if !skipped_defines.is_empty() {
+    coverage.push("## Skipped Defines")
+    coverage.push("")
+    for item in skipped_defines {
+      let (name, reason) = item
+      coverage.push("- `\{name}`: \{reason}")
+    }
+    coverage.push("")
+  }
+  if !skipped_functions.is_empty() {
+    coverage.push("## Skipped Functions")
+    coverage.push("")
+    for item in skipped_functions {
+      let (name, reason) = item
+      coverage.push("- `\{name}`: \{reason}")
+    }
+    coverage.push("")
+  }
+  let coverage_text = coverage.join("\n").trim_end().to_owned() + "\n"
+  let runtime_c =
+    #|/* Generated by tools/generate_bindings.mbtx. */
+    #|#include <stddef.h>
+    #|
+    #|#ifdef __cplusplus
+    #|extern "C" {
+    #|#endif
+    #|
+    #|void* moonbit_imgui_null(void) {
+    #|  return NULL;
+    #|}
+    #|
+    #|#ifdef __cplusplus
+    #|}
+    #|#endif
+    #|
+  (text, coverage_text, runtime_c)
+}
+
+///|
+async fn ensure_parent_dir(file_path : String) -> Unit {
+  let parent = @path.Path(file_path).dirname().to_string()
+  if !parent.is_empty() && parent != "." {
+    @fs.mkdir(parent, recursive=true, allow_existing=true)
+  }
+}
+
+///|
+fn main {
+  let cmd = @argparse.Command(
+    "generate_bindings",
+    about="Generate pure MoonBit extern bindings from dear_bindings metadata.",
+    options=[
+      @argparse.OptionArg("metadata", long="metadata", required=true),
+      @argparse.OptionArg("moonbit-out", long="moonbit-out", required=true),
+      @argparse.OptionArg("coverage-out", long="coverage-out", required=true),
+      @argparse.OptionArg("c-out", long="c-out", required=true),
+    ],
+  )
+  let raw_args = @env.args()
+  let cli_args : Array[String] = []
+  for i = 1; i < raw_args.length(); i = i + 1 {
+    cli_args.push(raw_args[i])
+  }
+  let matches = match cmd.parse_outcome(argv=cli_args) {
+    Parsed(m) => m
+    Help(text) => {
+      println(text)
+      return
+    }
+    Version(text) => {
+      println(text)
+      return
+    }
+    Failed(err) => {
+      @stdio.stderr.text.write("\{err}\n")
+      @env.exit(2)
+    }
+  }
+  let metadata_path = matches.values["metadata"][0]
+  let moonbit_out = matches.values["moonbit-out"][0]
+  let coverage_out = matches.values["coverage-out"][0]
+  let c_out = matches.values["c-out"][0]
+  let raw_json = @fs.read_text(metadata_path)
+  let metadata = json_obj(@json.parse(raw_json))
+  let (moonbit, coverage, runtime_c) = generate(metadata)
+  ensure_parent_dir(moonbit_out)
+  ensure_parent_dir(coverage_out)
+  ensure_parent_dir(c_out)
+  @fs.write_text(moonbit_out, moonbit)
+  @fs.write_text(coverage_out, coverage)
+  @fs.write_text(c_out, runtime_c)
+}

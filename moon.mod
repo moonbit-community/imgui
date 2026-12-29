@@ -15,5 +15,5 @@ description = "Native MoonBit bindings for Dear ImGui public APIs"
 preferred_target = "native"
 
 options(
-  "--moonbit-unstable-prebuild": "tools/prebuild_config.py",
+  "--moonbit-unstable-prebuild": "tools/prebuild_config.mbtx",
 )

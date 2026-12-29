@@ -122,21 +122,21 @@ sudo apt install libglfw3-dev libgl1-mesa-dev
 Windows with MSYS2 MinGW:
 
 ```bash
-pacman -S mingw-w64-x86_64-python mingw-w64-x86_64-glfw
+pacman -S mingw-w64-x86_64-glfw
 ```
 
 Native Windows with Visual Studio Build Tools:
 
 1. Open a Developer PowerShell or Developer Command Prompt so `cl` is on `PATH`.
-2. Install Python so the prebuild config script can run.
-3. Make GLFW available to the linker. Either set `GLFW_LIB_DIR` to the directory
+2. Make GLFW available to the linker. Either set `GLFW_LIB_DIR` to the directory
    containing `glfw3.lib`, or set `VCPKG_ROOT` after installing GLFW with vcpkg.
 
 The native Windows script branch emits MSVC-style flags and links against
 `glfw3.lib`, `opengl32.lib`, `gdi32.lib`, `user32.lib`, and `shell32.lib`.
 
-The prebuild config script is a Python script, so a Python runtime must be
-available to `moon` when building the starter or the window example.
+The prebuild config script is a standalone MoonBit `.mbtx` script, so no
+external Python or Node.js runtime is required when building the starter or the
+window example.
 
 Then run the GLFW/OpenGL3 example:
 

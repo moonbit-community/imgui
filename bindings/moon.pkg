@@ -1,5 +1,7 @@
 supported_targets = "+native"
 
+pkgtype(kind: "library")
+
 options(
   link: { "native": { "stub-cc-flags": "${build.IMGUI_CORE_STUB_FLAGS}" } },
   "native-stub": [

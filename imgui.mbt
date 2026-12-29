@@ -1,11 +1,12 @@
 ///|
 /// Errors raised by the user-facing Dear ImGui wrapper.
+#derive(Eq, Debug)
 pub(all) suberror ImGuiError {
   /// The operation requires a current context.
   NoCurrentContext
   /// The supplied color literal cannot be parsed.
   InvalidColor(String)
-} derive(Eq, Debug)
+}
 
 ///|
 /// Owned Dear ImGui context.
@@ -77,15 +78,17 @@ struct Font {
 
 ///|
 /// RGBA color value.
+#derive(Eq, Debug)
 pub(all) struct Vec4 {
   x : Float
   y : Float
   z : Float
   w : Float
-} derive(Eq, Debug)
+}
 
 ///|
 /// User-facing color value for scoped style sheets.
+#derive(Eq, Debug)
 pub(all) enum Color {
   Rgb(Int32, Int32, Int32)
   Rgba(Int32, Int32, Int32, Float)
@@ -100,10 +103,11 @@ pub(all) enum Color {
   Cyan
   Magenta
   Gray
-} derive(Eq, Debug)
+}
 
 ///|
 /// Scoped, inheritable style entries applied while a UI callback runs.
+#derive(Eq, Debug)
 pub(all) enum StyleSheet {
   /// Affects `ImGuiCol_Text`.
   Text(Color)
@@ -225,7 +229,7 @@ pub(all) enum StyleSheet {
   SeparatorSize(Float)
   /// Affects `ImGuiStyleVar_SeparatorTextBorderSize`.
   SeparatorTextBorderSize(Float)
-} derive(Eq, Debug)
+}
 
 ///|
 priv struct StyleRestore {
@@ -235,68 +239,77 @@ priv struct StyleRestore {
 
 ///|
 /// Two-component float value for scalar widgets.
+#derive(Eq, Debug)
 pub(all) struct Float2 {
   x : Float
   y : Float
-} derive(Eq, Debug)
+}
 
 ///|
 /// Three-component float value for scalar widgets.
+#derive(Eq, Debug)
 pub(all) struct Float3 {
   x : Float
   y : Float
   z : Float
-} derive(Eq, Debug)
+}
 
 ///|
 /// Four-component float value for scalar widgets.
+#derive(Eq, Debug)
 pub(all) struct Float4 {
   x : Float
   y : Float
   z : Float
   w : Float
-} derive(Eq, Debug)
+}
 
 ///|
 /// Two-component integer value for scalar widgets.
+#derive(Eq, Debug)
 pub(all) struct Int2 {
   x : Int32
   y : Int32
-} derive(Eq, Debug)
+}
 
 ///|
 /// Three-component integer value for scalar widgets.
+#derive(Eq, Debug)
 pub(all) struct Int3 {
   x : Int32
   y : Int32
   z : Int32
-} derive(Eq, Debug)
+}
 
 ///|
 /// Four-component integer value for scalar widgets.
+#derive(Eq, Debug)
 pub(all) struct Int4 {
   x : Int32
   y : Int32
   z : Int32
   w : Int32
-} derive(Eq, Debug)
+}
 
 ///|
 /// Float range value for range drag widgets.
+#derive(Eq, Debug)
 pub(all) struct FloatRange {
   min : Float
   max : Float
-} derive(Eq, Debug)
+}
 
 ///|
 /// Integer range value for range drag widgets.
+#derive(Eq, Debug)
 pub(all) struct IntRange {
   min : Int32
   max : Int32
-} derive(Eq, Debug)
+}
 
 ///|
 /// State for the last submitted item.
+#derive(Eq, Debug)
 pub(all) struct ItemState {
   active : Bool
   hovered : Bool
@@ -308,42 +321,46 @@ pub(all) struct ItemState {
   deactivated_after_edit : Bool
   toggled_open : Bool
   visible : Bool
-} derive(Eq, Debug)
+}
 
 ///|
 /// Aggregate state for all submitted items in the current frame.
+#derive(Eq, Debug)
 pub(all) struct AnyItemState {
   active : Bool
   hovered : Bool
   focused : Bool
-} derive(Eq, Debug)
+}
 
 ///|
 /// State for the current window.
+#derive(Eq, Debug)
 pub(all) struct WindowState {
   appearing : Bool
   collapsed : Bool
   focused : Bool
   hovered : Bool
-} derive(Eq, Debug)
+}
 
 ///|
 /// Scroll state for the current window.
+#derive(Eq, Debug)
 pub(all) struct ScrollState {
   x : Float
   y : Float
   max_x : Float
   max_y : Float
-} derive(Eq, Debug)
+}
 
 ///|
 /// Old columns API state for the current column set.
+#derive(Eq, Debug)
 pub(all) struct ColumnState {
   index : Int32
   count : Int32
   width : Float
   offset : Float
-} derive(Eq, Debug)
+}
 
 ///|
 /// Raw draw data handle returned after rendering.
@@ -411,6 +428,7 @@ pub fn IntRange::new(min : Int32, max : Int32) -> IntRange {
 
 ///|
 /// Composable ImGui window flag.
+#derive(Eq, Debug)
 pub(all) enum WindowFlag {
   NoTitleBar
   NoResize
@@ -434,7 +452,7 @@ pub(all) enum WindowFlag {
   NoNav
   NoDecoration
   NoInputs
-} derive(Eq, Debug)
+}
 
 ///|
 fn WindowFlag::to_int(self : WindowFlag) -> Int32 {
@@ -478,6 +496,7 @@ fn window_flag_bits(flags : Array[WindowFlag]) -> Int32 {
 
 ///|
 /// Composable ImGui selectable flag.
+#derive(Eq, Debug)
 pub(all) enum SelectableFlag {
   NoAutoClosePopups
   SpanAllColumns
@@ -487,7 +506,7 @@ pub(all) enum SelectableFlag {
   Highlight
   SelectOnNav
   DontClosePopups
-} derive(Eq, Debug)
+}
 
 ///|
 fn SelectableFlag::to_int(self : SelectableFlag) -> Int32 {
@@ -515,6 +534,7 @@ fn selectable_flag_bits(flags : Array[SelectableFlag]) -> Int32 {
 
 ///|
 /// Composable ImGui table flag.
+#derive(Eq, Debug)
 pub(all) enum TableFlag {
   Resizable
   Reorderable
@@ -551,7 +571,7 @@ pub(all) enum TableFlag {
   SortMulti
   SortTristate
   HighlightHoveredColumn
-} derive(Eq, Debug)
+}
 
 ///|
 fn TableFlag::to_int(self : TableFlag) -> Int32 {
@@ -608,6 +628,7 @@ fn table_flag_bits(flags : Array[TableFlag]) -> Int32 {
 
 ///|
 /// Composable ImGui tab bar flag.
+#derive(Eq, Debug)
 pub(all) enum TabBarFlag {
   Reorderable
   AutoSelectNewTabs
@@ -620,7 +641,7 @@ pub(all) enum TabBarFlag {
   FittingPolicyShrink
   FittingPolicyScroll
   FittingPolicyResizeDown
-} derive(Eq, Debug)
+}
 
 ///|
 fn TabBarFlag::to_int(self : TabBarFlag) -> Int32 {
@@ -656,6 +677,7 @@ fn tab_bar_flag_bits(flags : Array[TabBarFlag]) -> Int32 {
 
 ///|
 /// Composable ImGui tab item flag.
+#derive(Eq, Debug)
 pub(all) enum TabItemFlag {
   UnsavedDocument
   SetSelected
@@ -666,7 +688,7 @@ pub(all) enum TabItemFlag {
   Leading
   Trailing
   NoAssumedClosure
-} derive(Eq, Debug)
+}
 
 ///|
 fn TabItemFlag::to_int(self : TabItemFlag) -> Int32 {
@@ -695,6 +717,7 @@ fn tab_item_flag_bits(flags : Array[TabItemFlag]) -> Int32 {
 
 ///|
 /// Composable ImGui popup flag.
+#derive(Eq, Debug)
 pub(all) enum PopupFlag {
   MouseButtonLeft
   MouseButtonRight
@@ -705,7 +728,7 @@ pub(all) enum PopupFlag {
   AnyPopId
   AnyPopupLevel
   AnyPopup
-} derive(Eq, Debug)
+}
 
 ///|
 fn PopupFlag::to_int(self : PopupFlag) -> Int32 {
@@ -734,6 +757,7 @@ fn popup_flag_bits(flags : Array[PopupFlag]) -> Int32 {
 
 ///|
 /// Composable ImGui tree node flag.
+#derive(Eq, Debug)
 pub(all) enum TreeNodeFlag {
   Selected
   Framed
@@ -758,7 +782,7 @@ pub(all) enum TreeNodeFlag {
   DrawLinesToNodes
   NavLeftJumpsBackHere
   SpanTextWidth
-} derive(Eq, Debug)
+}
 
 ///|
 fn TreeNodeFlag::to_int(self : TreeNodeFlag) -> Int32 {
@@ -803,6 +827,7 @@ fn tree_node_flag_bits(flags : Array[TreeNodeFlag]) -> Int32 {
 
 ///|
 /// Composable ImGui combo flag.
+#derive(Eq, Debug)
 pub(all) enum ComboFlag {
   PopupAlignLeft
   HeightSmall
@@ -812,7 +837,7 @@ pub(all) enum ComboFlag {
   NoArrowButton
   NoPreview
   WidthFitPreview
-} derive(Eq, Debug)
+}
 
 ///|
 fn ComboFlag::to_int(self : ComboFlag) -> Int32 {
@@ -839,6 +864,7 @@ fn combo_flag_bits(flags : Array[ComboFlag]) -> Int32 {
 
 ///|
 /// Composable ImGui input text flag.
+#derive(Eq, Debug)
 pub(all) enum InputTextFlag {
   CharsDecimal
   CharsHexadecimal
@@ -865,7 +891,7 @@ pub(all) enum InputTextFlag {
   ParseEmptyRefVal
   ElideLeft
   WordWrap
-} derive(Eq, Debug)
+}
 
 ///|
 fn InputTextFlag::to_int(self : InputTextFlag) -> Int32 {
@@ -914,6 +940,7 @@ fn input_text_flag_bits(flags : Array[InputTextFlag]) -> Int32 {
 
 ///|
 /// Composable ImGui slider and drag flag.
+#derive(Eq, Debug)
 pub(all) enum SliderFlag {
   Logarithmic
   NoRoundToFormat
@@ -924,7 +951,7 @@ pub(all) enum SliderFlag {
   NoSpeedTweaks
   ColorMarkers
   AlwaysClamp
-} derive(Eq, Debug)
+}
 
 ///|
 fn SliderFlag::to_int(self : SliderFlag) -> Int32 {
@@ -952,6 +979,7 @@ fn slider_flag_bits(flags : Array[SliderFlag]) -> Int32 {
 
 ///|
 /// Composable ImGui color edit flag.
+#derive(Eq, Debug)
 pub(all) enum ColorEditFlag {
   NoAlpha
   NoPicker
@@ -979,7 +1007,7 @@ pub(all) enum ColorEditFlag {
   InputRgb
   InputHsv
   AlphaPreview
-} derive(Eq, Debug)
+}
 
 ///|
 fn ColorEditFlag::to_int(self : ColorEditFlag) -> Int32 {
@@ -1024,6 +1052,7 @@ fn color_edit_flag_bits(flags : Array[ColorEditFlag]) -> Int32 {
 
 ///|
 /// Composable ImGui item flag.
+#derive(Eq, Debug)
 pub(all) enum ItemFlag {
   NoTabStop
   NoNav
@@ -1032,7 +1061,7 @@ pub(all) enum ItemFlag {
   AutoClosePopups
   AllowDuplicateId
   Disabled
-} derive(Eq, Debug)
+}
 
 ///|
 fn ItemFlag::to_int(self : ItemFlag) -> Int32 {
@@ -1049,13 +1078,14 @@ fn ItemFlag::to_int(self : ItemFlag) -> Int32 {
 
 ///|
 /// Composable ImGui focused query flag.
+#derive(Eq, Debug)
 pub(all) enum FocusedFlag {
   ChildWindows
   RootWindow
   AnyWindow
   NoPopupHierarchy
   RootAndChildWindows
-} derive(Eq, Debug)
+}
 
 ///|
 fn FocusedFlag::to_int(self : FocusedFlag) -> Int32 {
@@ -1080,6 +1110,7 @@ fn focused_flag_bits(flags : Array[FocusedFlag]) -> Int32 {
 
 ///|
 /// Composable ImGui hovered query flag.
+#derive(Eq, Debug)
 pub(all) enum HoveredFlag {
   ChildWindows
   RootWindow
@@ -1100,7 +1131,7 @@ pub(all) enum HoveredFlag {
   DelayShort
   DelayNormal
   NoSharedDelay
-} derive(Eq, Debug)
+}
 
 ///|
 fn HoveredFlag::to_int(self : HoveredFlag) -> Int32 {
@@ -1144,22 +1175,25 @@ fn hovered_flag_bits(flags : Array[HoveredFlag]) -> Int32 {
 
 ///|
 /// Composable ImGui invisible button flag.
+#derive(Eq, Debug)
 pub(all) enum ButtonFlag {
   MouseButtonLeft
   MouseButtonRight
   MouseButtonMiddle
   EnableNav
   AllowOverlap
-} derive(Eq, Debug)
+}
 
 ///|
 /// ImGui mouse button identifier.
+#derive(Eq, Debug)
 struct MouseButton {
   value : Int32
-} derive(Eq, Debug)
+}
 
 ///|
 /// Dear ImGui translated key identifier for backend input events.
+#derive(Eq, Debug)
 pub(all) enum Key {
   NoKey
   Tab
@@ -1318,27 +1352,30 @@ pub(all) enum Key {
   ModAlt
   ModSuper
   ModShortcut
-} derive(Eq, Debug)
+}
 
 ///|
 /// Dear ImGui mouse source identifier for backend input events.
+#derive(Eq, Debug)
 pub(all) enum MouseSource {
   Mouse
   TouchScreen
   Pen
-} derive(Eq, Debug)
+}
 
 ///|
 /// ImGui direction identifier.
+#derive(Eq, Debug)
 struct Dir {
   value : Int32
-} derive(Eq, Debug)
+}
 
 ///|
 /// ImGui table background target.
+#derive(Eq, Debug)
 struct TableBgTarget {
   value : Int32
-} derive(Eq, Debug)
+}
 
 ///|
 /// ImGui style variable identifier.
@@ -1354,12 +1391,14 @@ priv struct ColorId {
 
 ///|
 /// ImGui condition value.
+#derive(Eq, Debug)
 struct Cond {
   value : Int32
-} derive(Eq, Debug)
+}
 
 ///|
 /// Composable ImGui table column flag.
+#derive(Eq, Debug)
 pub(all) enum TableColumnFlag {
   Disabled
   DefaultHide
@@ -1384,7 +1423,7 @@ pub(all) enum TableColumnFlag {
   IsVisible
   IsSorted
   IsHovered
-} derive(Eq, Debug)
+}
 
 ///|
 fn TableColumnFlag::to_int(self : TableColumnFlag) -> Int32 {
@@ -1428,9 +1467,10 @@ fn table_column_flag_bits(flags : Array[TableColumnFlag]) -> Int32 {
 
 ///|
 /// Composable ImGui table row flag.
+#derive(Eq, Debug)
 pub(all) enum TableRowFlag {
   Headers
-} derive(Eq, Debug)
+}
 
 ///|
 fn TableRowFlag::to_int(self : TableRowFlag) -> Int32 {
