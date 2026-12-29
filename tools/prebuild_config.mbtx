@@ -1,0 +1,517 @@
+----
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+fn is_shlex_safe_char(c : Char) -> Bool {
+  (c >= 'a' && c <= 'z') ||
+  (c >= 'A' && c <= 'Z') ||
+  (c >= '0' && c <= '9') ||
+  c == '_' ||
+  c == '@' ||
+  c == '%' ||
+  c == '+' ||
+  c == '=' ||
+  c == ':' ||
+  c == ',' ||
+  c == '.' ||
+  c == '/' ||
+  c == '-'
+}
+
+///|
+fn shlex_quote(flag : String) -> String {
+  if flag.is_empty() {
+    return "''"
+  }
+  let mut safe = true
+  for c in flag {
+    if !is_shlex_safe_char(c) {
+      safe = false
+      break
+    }
+  }
+  if safe {
+    return flag
+  }
+  let escaped = flag.replace_all(old="'", new="'\"'\"'")
+  "'\{escaped}'"
+}
+
+///|
+fn quote_flags(flags : Array[String]) -> String {
+  flags.map(shlex_quote).join(" ")
+}
+
+///|
+fn is_ascii_space(c : Char) -> Bool {
+  c == ' ' ||
+  c == '\t' ||
+  c == '\n' ||
+  c == '\r' ||
+  c == '\u{0b}' ||
+  c == '\u{0c}'
+}
+
+///|
+fn shlex_split(input : String) -> Array[String] {
+  let chars = input.to_array()
+  let len = chars.length()
+  let result : Array[String] = []
+  let mut i = 0
+  while i < len {
+    while i < len && is_ascii_space(chars[i]) {
+      i += 1
+    }
+    if i >= len {
+      break
+    }
+    let buf = StringBuilder()
+    let mut in_single = false
+    let mut in_double = false
+    while i < len {
+      let c = chars[i]
+      if in_single {
+        if c == '\'' {
+          in_single = false
+        } else {
+          buf.write_char(c)
+        }
+        i += 1
+      } else if in_double {
+        if c == '"' {
+          in_double = false
+          i += 1
+        } else if c == '\\' && i + 1 < len {
+          let next = chars[i + 1]
+          if next == '"' || next == '\\' || next == '$' || next == '`' {
+            buf.write_char(next)
+            i += 2
+          } else if next == '\n' {
+            i += 2
+          } else {
+            buf.write_char(c)
+            i += 1
+          }
+        } else {
+          buf.write_char(c)
+          i += 1
+        }
+      } else if is_ascii_space(c) {
+        break
+      } else if c == '\'' {
+        in_single = true
+        i += 1
+      } else if c == '"' {
+        in_double = true
+        i += 1
+      } else if c == '\\' {
+        if i + 1 < len {
+          let next = chars[i + 1]
+          if next != '\n' {
+            buf.write_char(next)
+          }
+          i += 2
+        } else {
+          i += 1
+        }
+      } else {
+        buf.write_char(c)
+        i += 1
+      }
+    }
+    result.push(buf.to_string())
+  }
+  result
+}
+
+///|
+fn normalize_os(raw : String) -> String {
+  let name = raw.trim().to_lower()
+  if name.has_prefix("darwin") || name.has_prefix("macos") {
+    "darwin"
+  } else if name.has_prefix("windows") ||
+    name.has_prefix("msys") ||
+    name.has_prefix("mingw") ||
+    name.has_prefix("cygwin") {
+    "windows"
+  } else {
+    name.to_owned()
+  }
+}
+
+///|
+async fn system_name() -> String {
+  match @env.get_env_var("OS") {
+    Some(env_os) =>
+      if env_os.to_lower().has_prefix("windows") {
+        return "windows"
+      }
+    None => ()
+  }
+  match @env.get_env_var("MOON_HOST_OS") {
+    Some(host_os) if !host_os.trim().is_empty() => return normalize_os(host_os)
+    _ => ()
+  }
+  let uname_out = try {
+    let res = @process.run("uname", ["-s"], stdout=Collect, stderr=Discard, accepted_exit_code=_ => {
+      true
+    })
+    if res.exit_code == 0 {
+      Some(res.stdout_text())
+    } else {
+      None
+    }
+  } catch {
+    _ => None
+  }
+  match uname_out {
+    Some(text) => normalize_os(text)
+    None => ""
+  }
+}
+
+///|
+async fn is_executable_file(file_path : String, os : String) -> Bool {
+  try {
+    if !@fs.exists(file_path) {
+      return false
+    }
+    if @fs.kind(file_path) == Directory {
+      return false
+    }
+    if os == "windows" {
+      true
+    } else {
+      @fs.can_execute(file_path)
+    }
+  } catch {
+    _ => false
+  }
+}
+
+///|
+async fn which(cmd : String, os : String) -> String? {
+  let path_env = match @env.get_env_var("PATH") {
+    Some(p) => p
+    None =>
+      if os == "windows" {
+        @env.get_env_var("Path").unwrap_or("")
+      } else {
+        ""
+      }
+  }
+  if path_env.is_empty() {
+    return None
+  }
+  let sep = if os == "windows" { ";" } else { ":" }
+  let candidates : Array[String] = []
+  if os == "windows" {
+    let pathext = @env.get_env_var("PATHEXT").unwrap_or(".EXE;.CMD;.BAT;.COM")
+    let lower_cmd = cmd.to_lower()
+    let exts : Array[String] = []
+    for ext in pathext.split(";") {
+      let ext_str = ext.trim().to_owned()
+      if !ext_str.is_empty() {
+        exts.push(ext_str)
+      }
+    }
+    let has_known_ext = exts
+      .iter()
+      .any(ext => lower_cmd.has_suffix(ext.to_lower()))
+    if has_known_ext {
+      candidates.push(cmd)
+    } else {
+      for ext in exts {
+        candidates.push("\{cmd}\{ext}")
+      }
+      candidates.push(cmd)
+    }
+  } else {
+    candidates.push(cmd)
+  }
+  for dir_view in path_env.split(sep) {
+    let dir = if os == "windows" {
+      dir_view.trim(chars="\"").to_owned()
+    } else {
+      dir_view.to_owned()
+    }
+    if dir.is_empty() {
+      continue
+    }
+    for cand in candidates {
+      let full = @path.Path(dir).join(@path.Path(cand)).to_string()
+      if is_executable_file(full, os) {
+        return Some(full)
+      }
+    }
+  }
+  None
+}
+
+///|
+async fn pkg_config(name : String, os : String) -> Array[String]? {
+  if which("pkg-config", os) is None {
+    return None
+  }
+  let exists = try {
+    let res = @process.run(
+      "pkg-config",
+      ["--exists", name],
+      stdout=Discard,
+      stderr=Discard,
+      accepted_exit_code=_ => true,
+    )
+    res.exit_code == 0
+  } catch {
+    _ => false
+  }
+  if !exists {
+    return None
+  }
+  let res = @process.run(
+    "pkg-config",
+    ["--libs", name],
+    stdout=Collect,
+    stderr=Discard,
+    accepted_exit_code=code => code == 0,
+  )
+  Some(shlex_split(res.stdout_text()))
+}
+
+///|
+async fn toolchain_name(os : String) -> String {
+  if os != "windows" {
+    return "gnu"
+  }
+  match @env.get_env_var("MSYSTEM") {
+    Some(v) if !v.is_empty() => return "gnu"
+    _ => ()
+  }
+  let cc = @env.get_env_var("CC").unwrap_or("")
+  let cxx = @env.get_env_var("CXX").unwrap_or("")
+  let configured = "\{cc} \{cxx}".to_lower()
+  if configured.contains("clang-cl") ||
+    configured.has_suffix(" cl") ||
+    configured.has_suffix(" cl.exe") {
+    return "msvc"
+  }
+  if which("cl", os) is Some(_) || which("clang-cl", os) is Some(_) {
+    return "msvc"
+  }
+  "gnu"
+}
+
+///|
+fn include_flag(path : String, toolchain : String) -> String {
+  if toolchain == "msvc" {
+    "/I\{path}"
+  } else {
+    "-I\{path}"
+  }
+}
+
+///|
+fn stub_flags(
+  include_dirs : Array[String],
+  toolchain : String,
+) -> Array[String] {
+  let flags : Array[String] = if toolchain == "msvc" {
+    ["/EHsc-", "/GR-", "/wd4244", "/wd4267", "/wd4819", "/wd4996"]
+  } else {
+    [
+      "-fno-exceptions", "-fno-rtti", "-fno-threadsafe-statics", "-Wno-deprecated-declarations",
+    ]
+  }
+  for dir in include_dirs {
+    flags.push(include_flag(dir, toolchain))
+  }
+  flags
+}
+
+///|
+async fn glfw_flags(os : String, toolchain : String) -> Array[String] {
+  match pkg_config("glfw3", os) {
+    Some(configured) => return configured
+    None => ()
+  }
+  match os {
+    "darwin" => ["-L/opt/homebrew/lib", "-L/usr/local/lib", "-lglfw"]
+    "windows" =>
+      if toolchain == "msvc" {
+        let flags : Array[String] = []
+        match @env.get_env_var("GLFW_LIB_DIR") {
+          Some(dir) if !dir.is_empty() => flags.push("/LIBPATH:\{dir}")
+          _ =>
+            match @env.get_env_var("VCPKG_ROOT") {
+              Some(vcpkg_root) if !vcpkg_root.is_empty() => {
+                let triplet = @env.get_env_var("VCPKG_DEFAULT_TRIPLET").unwrap_or(
+                  "x64-windows",
+                )
+                let lib_dir = @path.Path(vcpkg_root)
+                  .join(@path.Path("installed"))
+                  .join(@path.Path(triplet))
+                  .join(@path.Path("lib"))
+                  .to_string()
+                flags.push("/LIBPATH:\{lib_dir}")
+              }
+              _ => ()
+            }
+        }
+        flags.push("glfw3.lib")
+        flags.push("opengl32.lib")
+        flags.push("gdi32.lib")
+        flags.push("user32.lib")
+        flags.push("shell32.lib")
+        flags
+      } else {
+        ["-lglfw3", "-lopengl32", "-lgdi32", "-luser32", "-lshell32"]
+      }
+    _ => ["-lglfw"]
+  }
+}
+
+///|
+async fn macos_sdk_path(os : String) -> String? {
+  if which("xcrun", os) is None {
+    return None
+  }
+  try {
+    let res = @process.run(
+      "xcrun",
+      ["--show-sdk-path"],
+      stdout=Collect,
+      stderr=Discard,
+      accepted_exit_code=_ => true,
+    )
+    if res.exit_code != 0 {
+      return None
+    }
+    let sdk = res.stdout_text().trim().to_owned()
+    if sdk.is_empty() {
+      None
+    } else {
+      Some(sdk)
+    }
+  } catch {
+    _ => None
+  }
+}
+
+///|
+async fn macos_opengl_flags(os : String) -> Array[String] {
+  match macos_sdk_path(os) {
+    Some(sdk) => {
+      let tbd = @path.Path(sdk)
+        .join(
+          @path.Path("System/Library/Frameworks/OpenGL.framework/OpenGL.tbd"),
+        )
+        .to_string()
+      let exists = @fs.exists(tbd) catch { _ => false }
+      if exists {
+        return [tbd]
+      }
+    }
+    None => ()
+  }
+  ["-framework", "OpenGL"]
+}
+
+///|
+async fn opengl_flags(os : String, toolchain : String) -> Array[String] {
+  match pkg_config("gl", os) {
+    Some(configured) => return configured
+    None => ()
+  }
+  match os {
+    "darwin" => macos_opengl_flags(os)
+    "windows" =>
+      if toolchain == "msvc" {
+        ["opengl32.lib"]
+      } else {
+        ["-lopengl32"]
+      }
+    _ => ["-lGL"]
+  }
+}
+
+///|
+fn backend_stub_link_flags(os : String, toolchain : String) -> Array[String] {
+  match os {
+    "darwin" => ["-undefined", "dynamic_lookup"]
+    "windows" =>
+      if toolchain == "msvc" {
+        []
+      } else {
+        ["-Wl,--allow-shlib-undefined"]
+      }
+    _ => ["-Wl,--allow-shlib-undefined"]
+  }
+}
+
+///|
+fn main {
+  let os = system_name()
+  let toolchain = toolchain_name(os)
+  let backend_stub = backend_stub_link_flags(os, toolchain)
+  let glfw_list = backend_stub.copy()
+  for flag in glfw_flags(os, toolchain) {
+    glfw_list.push(flag)
+  }
+  let opengl3_list = backend_stub.copy()
+  for flag in opengl_flags(os, toolchain) {
+    opengl3_list.push(flag)
+  }
+  let vars : Map[String, Json] = {
+    "IMGUI_CORE_STUB_FLAGS": @json.Json::string(
+      quote_flags(
+        stub_flags(
+          [".", "upstream/imgui", "upstream/imgui/backends"],
+          toolchain,
+        ),
+      ),
+    ),
+    "IMGUI_GLFW_STUB_FLAGS": @json.Json::string(
+      quote_flags(
+        stub_flags(
+          [
+            "bindings", "bindings/upstream/imgui", "bindings/upstream/imgui/backends",
+            "bindings/upstream/imgui/examples/libs/glfw/include",
+          ],
+          toolchain,
+        ),
+      ),
+    ),
+    "IMGUI_OPENGL3_STUB_FLAGS": @json.Json::string(
+      quote_flags(
+        stub_flags(
+          [
+            "bindings", "bindings/upstream/imgui", "bindings/upstream/imgui/backends",
+          ],
+          toolchain,
+        ),
+      ),
+    ),
+  }
+  let link_configs : Array[Json] = [
+    @json.Json::object({
+      "package": @json.Json::string("moonbit-community/imgui/bindings/glfw"),
+      "link_flags": @json.Json::string(quote_flags(glfw_list)),
+    }),
+    @json.Json::object({
+      "package": @json.Json::string("moonbit-community/imgui/bindings/opengl3"),
+      "link_flags": @json.Json::string(quote_flags(opengl3_list)),
+    }),
+  ]
+  let output = @json.Json::object({
+    "vars": @json.Json::object(vars),
+    "link_configs": @json.Json::array(link_configs),
+  })
+  println(output.stringify())
+}
